@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Oráo — Oracle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Radley:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --bg:#FAF7F2;--surface:#fff;--border:rgba(16,47,118,0.08);
+      --text:#102F76;--muted:#B0A697;--accent:#8B5B15;
+      --accent-s:rgba(139,91,21,0.06);--card-bg:#F5EEE3;
+      --card-br:rgba(196,184,154,0.8);
+      --card-back:#4A4540;
+      --font:'Radley',serif;--mono:'DM Mono',monospace;
+      --ease:0.4s cubic-bezier(0.25,0.46,0.45,0.94)
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.7;overflow-x:hidden;min-height:100vh}
+
+    /* NAV */
+    .nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;backdrop-filter:blur(20px);background:rgba(250,247,242,0.88);border-bottom:1px solid var(--border)}
+    .nav-logo{font-family:var(--font);font-size:1.5rem;font-style:italic;color:var(--text);text-decoration:none}
+    .nav-back{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;color:var(--text);text-decoration:none;border:1px solid var(--border);padding:.45rem 1.1rem;border-radius:100px;display:flex;align-items:center;gap:.5rem;transition:all .25s;background:var(--surface)}
+    .nav-back:hover{border-color:var(--accent);color:var(--accent)}
+
+    /* ── PAGE 1: INTRO ── */
+    .page-intro{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6rem 2rem 4rem;text-align:center;position:relative;overflow:hidden}
+    .orb{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(ellipse,rgba(139,91,21,0.04) 0%,transparent 65%);pointer-events:none;animation:pulse 6s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}}
+    .eyebrow{font-family:var(--mono);font-size:.68rem;letter-spacing:.22em;color:var(--accent);margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+    .eyebrow::before,.eyebrow::after{content:'✦';font-size:.5rem}
+    .hero-title{font-family:var(--font);font-size:clamp(2.8rem,8vw,6rem);font-weight:400;line-height:1.08;margin-bottom:1.2rem}
+    .hero-sub{font-size:.97rem;color:var(--muted);max-width:400px;line-height:1.9;margin-bottom:1rem}
+    .divider{display:flex;align-items:center;gap:.8rem;margin:.8rem 0 1.8rem;color:var(--muted)}
+    .divider::before,.divider::after{content:'';display:block;width:80px;height:.5px;background:var(--muted);opacity:.35}
+
+    /* FORMAT GRID */
+    .format-label{font-family:var(--mono);font-size:.62rem;letter-spacing:.2em;color:var(--muted);margin-bottom:1.3rem}
+    .format-label span{color:var(--accent)}
+    .format-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;max-width:680px;width:100%}
+    .fmt-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem 1.4rem 1.8rem;cursor:pointer;transition:all var(--ease);text-align:center;box-shadow:0 2px 10px rgba(16,47,118,0.03)}
+    .fmt-card:hover{border-color:rgba(139,91,21,.3);box-shadow:0 8px 24px rgba(139,91,21,.1);transform:translateY(-3px)}
+    .fmt-card.sel{border-color:var(--accent);box-shadow:0 10px 28px rgba(139,91,21,.14);transform:translateY(-4px)}
+    .fmt-numeral{font-family:var(--font);font-size:3rem;font-style:italic;color:var(--accent);display:block;margin-bottom:.7rem;line-height:1}
+    .fmt-card p{font-size:.8rem;color:var(--muted);line-height:1.65}
+
+    /* ── PAGE 2: DRAW (card backs) ── */
+    .page-draw{min-height:100vh;display:none;flex-direction:column;padding:5.5rem 2rem 3rem}
+    .page-draw.active{display:flex}
+    .reading-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;color:var(--muted);margin-bottom:2.2rem;display:flex;align-items:center;gap:.5rem}
+    .reading-label::before{content:'✦';color:var(--accent)}
+
+    /* Cards row */
+    .cards-row{display:flex;gap:1.6rem;justify-content:center;flex-wrap:wrap;flex:1;align-items:center;margin-bottom:3rem}
+    
+    /* Card flip container */
+    .card-wrap{perspective:900px}
+    .card-flip{width:210px;height:340px;position:relative;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.4,0,.2,1);cursor:default}
+    .card-flip.flipped{transform:rotateY(180deg)}
+    .card-face-back,.card-face-front{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+
+    /* CARD BACK */
+    .card-face-back{background:var(--card-back);display:flex;align-items:center;justify-content:center}
+    .card-back-star{width:80px;height:80px;opacity:.5}
+
+    /* CARD FRONT */
+    .card-face-front{background:var(--card-bg);border:0.5px solid var(--card-br);transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.2rem 1rem 1rem}
+    .cf-inner-border{position:absolute;inset:10px;border:0.5px solid rgba(196,184,154,.4);border-radius:10px;pointer-events:none}
+    .cf-num{font-family:var(--mono);font-size:9px;color:#A89880;position:absolute;top:8px;left:0;right:0;text-align:center;letter-spacing:.06em}
+    .cf-art{flex:1;display:flex;align-items:center;justify-content:center;width:100%;padding:28px 0 24px}
+    .cf-art svg{width:90px;height:90px;overflow:visible}
+    .cf-name{font-family:var(--font);font-size:1rem;font-style:italic;color:var(--text);text-align:center;margin-bottom:.3rem;position:absolute;bottom:28px;left:0;right:0;padding:0 .5rem}
+
+    /* REVEAL BUTTON */
+    .reveal-wrap{display:flex;justify-content:center;padding-bottom:2rem}
+    .reveal-btn{font-family:var(--font);font-size:1.15rem;font-style:italic;color:var(--accent);background:#F3EAD8;border:none;padding:1.1rem 3.5rem;border-radius:100px;cursor:pointer;transition:all var(--ease);box-shadow:0 4px 20px rgba(139,91,21,.1)}
+    .reveal-btn:hover{background:#EDE0C8;box-shadow:0 8px 28px rgba(139,91,21,.18);transform:translateY(-2px)}
+    .reveal-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+    /* ── PAGE 3: RESULT ── */
+    .page-result{min-height:100vh;display:none;flex-direction:column;padding:5.5rem 2rem 4rem}
+    .page-result.active{display:flex}
+    .result-grid{display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;margin-bottom:2.5rem;flex:1;align-items:flex-start;padding-top:1rem}
+    .result-block{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem 1.6rem;flex:1 1 200px;max-width:260px;text-align:center;box-shadow:0 8px 24px rgba(16,47,118,.04);animation:fadeUp .6s ease both}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    .rb-pos{font-family:var(--mono);font-size:.58rem;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;margin-bottom:.9rem}
+    .rb-art{width:80px;height:130px;border-radius:11px;background:var(--card-bg);border:.5px solid var(--card-br);margin:0 auto 1rem;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .rb-art svg{width:52px;height:52px;overflow:visible}
+    .rb-art .rib{position:absolute;inset:5px;border:.5px solid rgba(196,184,154,.4);border-radius:7px;pointer-events:none}
+    .rb-name{font-family:var(--font);font-size:1.2rem;font-style:italic;color:var(--text);margin-bottom:.2rem}
+    .rb-kw{font-family:var(--mono);font-size:.57rem;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:.9rem}
+    .rb-reading{font-size:.86rem;color:var(--text);line-height:1.9}
+    .again-btn{display:block;margin:0 auto;font-family:var(--mono);font-size:.7rem;letter-spacing:.15em;color:var(--accent);background:var(--accent-s);border:1px solid var(--card-br);border-radius:100px;padding:.7rem 2rem;cursor:pointer;transition:all var(--ease)}
+    .again-btn:hover{background:rgba(139,91,21,.1);border-color:var(--accent)}
+
+    .hidden{display:none!important}
+    @media(max-width:640px){
+      .format-grid{grid-template-columns:repeat(3,1fr);gap:.7rem}
+      .fmt-numeral{font-size:2.2rem}
+      .card-flip{width:150px;height:240px}
+      .cf-art svg{width:66px;height:66px}
+    }
+    @media(max-width:480px){
+      .cards-row{gap:1rem}
+      .card-flip{width:120px;height:194px}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="index.html">Oráo</a>
+  <a class="nav-back" id="navBack" href="index.html">&#8249; Go Back</a>
+</nav>
+
+<!-- PAGE 1: INTRO + FORMAT -->
+<section class="page-intro" id="pageIntro">
+  <div class="orb"></div>
+  <div class="eyebrow">Tarot</div>
+  <h1 class="hero-title">No coincidences.<br/>Only meant to be.</h1>
+  <p class="hero-sub">Every choice we ever made led us straight to each other.</p>
+  <div class="divider"><span>✦</span></div>
+  <p class="format-label"><span>✦</span>&nbsp; Select a reading format</p>
+  <div class="format-grid">
+    <div class="fmt-card" onclick="selectFormat('single',this)">
+      <span class="fmt-numeral">I</span>
+      <p>One and done! A quick answer to your burning question.</p>
+    </div>
+    <div class="fmt-card" onclick="selectFormat('three',this)">
+      <span class="fmt-numeral">III</span>
+      <p>Get the overview. Clear up your current situation.</p>
+    </div>
+    <div class="fmt-card" onclick="selectFormat('celtic',this)">
+      <span class="fmt-numeral">V</span>
+      <p>The deep dive! Full details and guidance to find your way.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 2: CARD BACKS + REVEAL -->
+<section class="page-draw" id="pageDraw">
+  <div class="reading-label">Your Reading</div>
+  <div class="cards-row" id="cardsRow"></div>
+  <div class="reveal-wrap">
+    <button class="reveal-btn" id="revealBtn" onclick="revealCards()">Reveal Your Cards</button>
+  </div>
+</section>
+
+<!-- PAGE 3: RESULT -->
+<section class="page-result" id="pageResult">
+  <div class="reading-label">Your Reading</div>
+  <div class="result-grid" id="resultGrid"></div>
+  <button class="again-btn" onclick="startOver()">✦ Draw again</button>
+</section>
+
+<script>
+// ════════════════════════════════
+//  CARDS DATA
+// ════════════════════════════════
+const MAJOR_ARCANA=[
+  {num:'0',  name:'The Fool',          keywords:['Beginnings','Freedom','Adventure'],    reading:"A fresh start full of possibility. Step forward with an open heart — the universe catches those who leap with faith."},
+  {num:'I',  name:'The Magician',      keywords:['Power','Skill','Will'],                reading:"You have everything you need. Now is the time to act on your intentions and manifest what you desire."},
+  {num:'II', name:'The High Priestess',keywords:['Intuition','Mystery','Wisdom'],        reading:"Listen to the voice within. The truth you seek doesn't need external proof — you already know it at a deeper level."},
+  {num:'III',name:'The Empress',       keywords:['Abundance','Beauty','Nature'],         reading:"Creative energy surrounds you. Nurture yourself and others. What you tend to with love will bloom."},
+  {num:'IV', name:'The Emperor',       keywords:['Authority','Structure','Stability'],   reading:"It's time to build solid foundations. Stability comes from discipline and the courage to take responsibility."},
+  {num:'V',  name:'The Hierophant',    keywords:['Tradition','Belief','Teacher'],        reading:"Wisdom from tradition holds value, but don't forget to question what you've always believed."},
+  {num:'VI', name:'The Lovers',        keywords:['Love','Choice','Union'],               reading:"A significant relationship or decision calls for your heart. Choose from love, not fear."},
+  {num:'VII',name:'The Chariot',       keywords:['Victory','Control','Will'],            reading:"Success comes from mastering yourself. Move forward with focused intention."},
+  {num:'VIII',name:'Strength',         keywords:['Courage','Patience','Gentleness'],    reading:"True strength is found in gentleness and self-mastery. Face what you fear with calm, not force."},
+  {num:'IX', name:'The Hermit',        keywords:['Solitude','Wisdom','Seeking'],         reading:"Stillness will bring you clarity. Step back from the noise — the answer waits in silence."},
+  {num:'X',  name:'Wheel of Fortune',  keywords:['Fate','Change','Cycles'],              reading:"The wheel turns. What is shifting now is part of a larger cycle. Trust the timing."},
+  {num:'XI', name:'Justice',           keywords:['Justice','Balance','Truth'],           reading:"Every action carries consequence. Address what is unresolved with honesty and fairness."},
+  {num:'XII',name:'The Hanged Man',    keywords:['Surrender','New Perspective','Pause'], reading:"See things from a different angle. Sometimes waiting is the wisest answer."},
+  {num:'XIII',name:'Death',            keywords:['Transformation','Endings','Rebirth'],  reading:"One chapter closes to make room for something greater. Embrace transformation — don't fear it."},
+  {num:'XIV',name:'Temperance',        keywords:['Balance','Patience','Integration'],    reading:"Balance is the key. Blend patience with purpose — let things unfold at their own pace."},
+  {num:'XV', name:'The Devil',         keywords:['Attachment','Fear','Liberation'],      reading:"Examine what quietly holds you back. The chains binding you may already be loose."},
+  {num:'XVI',name:'The Tower',         keywords:['Disruption','Revelation','Change'],    reading:"What is built on shaky ground must fall so something real can rise. This is a breakthrough, not a breakdown."},
+  {num:'XVII',name:'The Star',         keywords:['Hope','Renewal','Inspiration'],        reading:"After the storm, the guiding star still shines. Hope and renewal are on their way."},
+  {num:'XVIII',name:'The Moon',        keywords:['Uncertainty','Dreams','Intuition'],    reading:"Trust your instincts through the fog of doubt. Clarity will come — the truth is closer than it feels."},
+  {num:'XIX',name:'The Sun',           keywords:['Joy','Success','Vitality'],            reading:"Positive energy surrounds you. Joy and fulfilment are within reach — let yourself shine."},
+  {num:'XX', name:'Judgement',         keywords:['Awakening','Reckoning','Release'],     reading:"Answer the call of your deeper self. Release the past and step into who you are becoming."},
+  {num:'XXI',name:'The World',         keywords:['Completion','Achievement','Wholeness'],reading:"A journey reaches its fullest form. True accomplishment stands before you — celebrate, then begin anew."},
+];
+const MR={
+  wands:["A spark of new inspiration is igniting. Start that project or dream you've been holding.","Time to plan for the future. Look further ahead with a wider vision.","Your past efforts are bearing fruit. New opportunities are entering.","Celebrate your achievements. Build stability for the life you want.","Conflict or competition is present. Look for collaboration over combat.","Victory and recognition are coming. Your effort is being seen.","Stand firm in what you believe, even against resistance.","Things are moving quickly. Important news is on its way.","You've come far. The finish line is close — don't give up now.","The burden you carry is too heavy. It's time to set something down or ask for help.","Your energy and enthusiasm are high. Stay open to new experiences.","Act with boldness and speed. The time for hesitation has passed.","Lead with heart and vision. Inspire through warmth and generosity.","True leadership energy. Decide with confidence and guide with purpose."],
+  cups:["New love and emotion are opening up. Let yourself receive what is coming.","A deep connection is forming or growing. This bond is real.","Celebrate with those you love and trust. Joy is arriving.","An opportunity stands before you that you may be missing. Open your eyes.","Loss brings pain, but good things still remain. Look forward.","Warm memories from the past return. Don't linger there too long.","Be careful of chasing dreams that aren't real. Examine your choices carefully.","Leave what no longer brings you joy and seek what truly matters.","Your wishes are coming true. Enjoy the fulfilment you've earned.","Happiness and harmony in home and heart. Everything is falling into place.","Good news about love or connection is on its way.","A tender, romantic time. Listen to your heart and stay open.","Lead with understanding and compassion. Let intuition guide you.","Emotional intelligence and balance. Decide with both heart and mind."],
+  swords:["Truth and clarity are emerging. Decide with honesty and reason.","You're avoiding a difficult decision. The time to face it is now.","Heartache is passing through. Allow yourself to feel it — it will pass.","Rest and restore your energy. Step back from the chaos for a while.","Beware of winning through dishonesty. A hollow victory isn't real victory.","A journey or change is moving you out of a difficult situation.","Use strategy and intelligence — but beware of deception.","You feel trapped, but most of the limits come from your own mind.","Worry and fear are disturbing your peace. The problem is not as dark as it seems.","A chapter ends painfully — but this is the lowest point. From here, only up.","Sharp thinking and communication. Use your intelligence to solve this.","Act with courage and speed — but don't decide without the full picture.","She is sharp, independent and just. Decide with clarity and fairness.","Lead with wisdom and principle. Fair judgement comes from reason, not reaction."],
+  pentacles:["A new financial or career opportunity is coming. Build your foundation now.","You're managing many things at once. Keep the balance.","Your skills are recognised. Collaborate with others to achieve more.","Protect your security — but beware of hoarding from a place of fear.","A difficult time financially or physically. Help is closer than you think.","Balanced giving and receiving. Generosity always finds its way back.","Time to evaluate and wait for what you've planted to grow.","Dedicate yourself to mastering your craft. Success comes from consistency.","Past effort has created abundance. Enjoy what you've built.","Wealth and security in family and legacy. A strong foundation for the future.","A new professional opportunity is opening. Be ready to learn.","Work hard and take responsibility toward your long-term goals.","Build wealth through patience and care for those around you.","True leadership through discipline and long-term vision."],
+};
+const SUITS={wands:'Wands',cups:'Cups',swords:'Swords',pentacles:'Pentacles'};
+const NUMS=['Ace','2','3','4','5','6','7','8','9','10','Page','Knight','Queen','King'];
+function getAllCards(){
+  const all=[...MAJOR_ARCANA];
+  ['wands','cups','swords','pentacles'].forEach(suit=>{
+    NUMS.forEach((nm,i)=>all.push({num:nm,name:`${nm} of ${SUITS[suit]}`,keywords:[],reading:MR[suit][i]||'',suit}));
+  });
+  return all;
+}
+const ALL_CARDS=getAllCards();
+
+// ════════════════════════════════
+//  SVG ART
+// ════════════════════════════════
+const SC='#C4B89A',SW=0.9;
+const L=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${SC}" stroke-width="${SW}" stroke-linecap="round"/>`;
+const Ci=(cx,cy,r,da='')=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${SC}" stroke-width="${SW}"${da?` stroke-dasharray="${da}"`:''}/>`;
+const Rc=(x,y,w,h,rx=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${SC}" stroke-width="${SW}"/>`;
+const Pa=(d)=>`<path d="${d}" fill="none" stroke="${SC}" stroke-width="${SW}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const Dt=(x,y,r=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${SC}"/>`;
+const Tr=(x,y,s)=>Pa(`M${x} ${y-s} L${x+s} ${y+s} L${x-s} ${y+s} Z`);
+function St5(cx,cy,r){let p=[];for(let i=0;i<10;i++){const a=Math.PI/180*(i*36-90),ri=i%2?r*.42:r;p.push(`${cx+ri*Math.cos(a)},${cy+ri*Math.sin(a)}`)}return`<polygon points="${p.join(' ')}" fill="none" stroke="${SC}" stroke-width="${SW}"/>`}
+function mkSVG(inner,vb='0 0 100 100'){return`<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`}
+
+function symWand(x,y){return L(x,y-13,x,y+9)+Pa(`M${x-4} ${y-13} Q${x} ${y-18} ${x+4} ${y-13} L${x} ${y-9} Z`)}
+function symCup(x,y){return Pa(`M${x-8} ${y-7} Q${x-8} ${y+6} ${x} ${y+6} Q${x+8} ${y+6} ${x+8} ${y-7} Z`)+L(x-10,y-7,x+10,y-7)+L(x,y+6,x,y+11)+L(x-5,y+11,x+5,y+11)}
+function symSword(x,y){return L(x,y-13,x,y+9)+L(x-6,y-9,x+6,y-9)+Pa(`M${x-1} ${y-13} Q${x} ${y-17} ${x+1} ${y-13} Z`)+L(x-3,y+9,x+3,y+9)+L(x-3,y+11,x+3,y+11)}
+function symPent(x,y){return St5(x,y,9)+Ci(x,y,12)}
+
+const PIP_POS={
+  'Ace':[[50,50]],'2':[[50,30],[50,70]],'3':[[50,22],[37,62],[63,62]],
+  '4':[[33,28],[67,28],[33,70],[67,70]],'5':[[50,19],[29,42],[71,42],[35,72],[65,72]],
+  '6':[[33,20],[67,20],[33,50],[67,50],[33,80],[67,80]],
+  '7':[[50,17],[29,34],[71,34],[34,55],[66,55],[29,74],[71,74]],
+  '8':[[33,16],[67,16],[33,36],[67,36],[33,57],[67,57],[33,77],[67,77]],
+  '9':[[33,16],[67,16],[33,34],[67,34],[50,50],[33,66],[67,66],[33,84],[67,84]],
+  '10':[[33,14],[67,14],[33,30],[67,30],[33,47],[67,47],[33,64],[67,64],[33,80],[67,80],[50,47]],
+};
+function courtArt(suit,rank){
+  const fn={wands:symWand,cups:symCup,swords:symSword,pentacles:symPent}[suit];
+  return fn(50,44)+Pa(`M38 60 Q34 74 36 84 L64 84 Q66 74 62 60 Z`)+Ci(50,34,7)+(rank==='King'||rank==='Queen'?Pa(`M40 28 L43 20 L50 25 L57 20 L60 28 Z`):Tr(50,26,5));
+}
+const MAJOR_SHAPES=[
+  ()=>L(50,45,50,68)+L(50,55,42,62)+L(50,55,58,62)+L(50,68,44,76)+L(50,68,56,76)+Ci(50,38,7)+Pa('M46 38 Q42 27 50 20')+Pa('M54 38 Q58 27 50 20'),
+  ()=>Dt(50,27)+Dt(32,48)+Dt(68,48)+Dt(50,70)+Ci(50,48,16)+Rc(34,32,32,32)+L(46,32,46,64)+L(54,32,54,64)+L(34,44,66,44)+L(34,56,66,56),
+  ()=>Pa('M40 30 Q50 35 60 30')+L(30,40,30,80)+L(70,40,70,80)+Ci(50,30,5)+Rc(35,40,30,36)+Rc(38,43,24,30)+L(30,38,70,38),
+  ()=>Pa('M30 66 Q50 24 70 66 Q50 76 30 66')+Pa('M36 50 Q44 34 50 29 Q56 34 64 50 Q50 56 36 50')+Ci(50,39,3),
+  ()=>Rc(34,34,32,40)+Tr(50,28,7)+Pa('M42 46 L58 46')+Pa('M30 34 Q50 20 70 34'),
+  ()=>L(50,24,50,82)+Rc(34,34,32,40)+Pa('M40 46 L60 46')+Pa('M40 57 L60 57')+Pa('M40 68 L60 68')+Ci(50,24,5)+L(34,21,66,21),
+  ()=>Ci(40,50,13)+Ci(60,50,13)+Pa('M50 29 Q50 18 62 18 Q72 18 72 30'),
+  ()=>Rc(34,40,32,26)+Ci(42,72,8)+Ci(58,72,8)+Dt(42,72)+Dt(58,72)+Pa('M44 40 Q50 20 56 40'),
+  ()=>Ci(40,52,11)+Ci(60,52,11)+Pa('M40 52 Q50 28 60 52 Q50 76 40 52'),
+  ()=>L(50,34,50,72)+Tr(50,24,8)+L(44,56,36,70)+Ci(38,50,5,'2,3'),
+  ()=>Ci(50,50,19)+L(36,36,64,64)+L(64,36,36,64)+Ci(50,50,7),
+  ()=>Rc(38,28,24,46)+L(50,28,50,74)+L(35,52,65,52)+Tr(60,38,5)+Pa('M40 65 L44 74'),
+  ()=>Ci(50,50,21)+L(50,29,50,71)+L(50,29,43,38)+L(50,29,57,38),
+  ()=>Pa('M30 72 Q46 28 62 26 Q74 24 76 38 Q78 54 64 62 Q50 70 40 80')+Ci(56,35,5)+L(44,62,56,74),
+  ()=>Ci(34,49,13)+Ci(66,49,13)+Pa('M47 49 Q50 29 53 49')+Dt(50,49),
+  ()=>Ci(50,44,21)+L(37,66,40,74)+L(63,66,60,74)+Dt(50,44,3)+Pa('M43 37 L57 37'),
+  ()=>Rc(37,27,26,34)+L(50,27,50,18)+Pa('M34 62 Q50 40 66 62')+L(40,74,46,66)+L(60,74,54,66)+Dt(50,55),
+  ()=>St5(50,42,15)+Ci(50,42,20,'3,2')+L(50,63,50,78)+L(42,74,58,74),
+  ()=>Ci(50,45,19)+Pa('M31 45 Q50 24 69 45')+Pa('M35 56 Q50 74 65 56')+L(50,18,50,30),
+  ()=>Ci(50,50,23)+St5(50,50,11)+Dt(50,50,3),
+  ()=>L(50,20,50,80)+L(28,28,72,28)+L(28,72,72,72)+Pa('M50 20 L28 28 L28 72 L50 80 L72 72 L72 28 Z'),
+  ()=>Ci(50,50,23)+Ci(50,50,15)+St5(50,50,7)+L(27,50,73,50)+L(50,27,50,73),
+];
+const MAJOR_IDX={'0':0,'I':1,'II':2,'III':3,'IV':4,'V':5,'VI':6,'VII':7,'VIII':8,'IX':9,'X':10,'XI':11,'XII':12,'XIII':13,'XIV':14,'XV':15,'XVI':16,'XVII':17,'XVIII':18,'XIX':19,'XX':20,'XXI':21};
+
+function getCardSVG(card){
+  let inner='';
+  if(!card.suit){
+    const idx=MAJOR_IDX[card.num]??0;
+    inner=(MAJOR_SHAPES[idx]||MAJOR_SHAPES[0])();
+  } else {
+    const fn={wands:symWand,cups:symCup,swords:symSword,pentacles:symPent}[card.suit];
+    if(['Page','Knight','Queen','King'].includes(card.num)){inner=courtArt(card.suit,card.num);}
+    else{const pts=PIP_POS[card.num]||[[50,50]];inner=pts.map(([x,y])=>fn(x,y)).join('');}
+  }
+  return mkSVG(inner);
+}
+
+// 4-pointed star for card back
+function backStarSVG(){
+  return`<svg class="card-back-star" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M50 10 C50 10 52 40 60 50 C52 60 50 90 50 90 C50 90 48 60 40 50 C48 40 50 10 50 10 Z" fill="rgba(200,195,188,0.55)"/>
+    <path d="M10 50 C10 50 40 52 50 60 C60 52 90 50 90 50 C90 50 60 48 50 40 C40 48 10 50 10 50 Z" fill="rgba(200,195,188,0.55)"/>
+  </svg>`;
+}
+
+// ════════════════════════════════
+//  APP STATE
+// ════════════════════════════════
+const FORMATS={
+  single:{count:1,labels:['Your Card']},
+  three: {count:3,labels:['Past','Present','Future']},
+  celtic:{count:5,labels:['Situation','Challenge','Advice','Foundation','Outcome']},
+};
+let currentFmt='single', drawnCards=[], revealed=false;
+
+// NAV scroll hide
+(function(){
+  let last=0;const nav=document.querySelector('.nav');
+  window.addEventListener('scroll',()=>{const c=window.scrollY;nav.style.transform=(c>last&&c>80)?'translateY(-100%)':'translateY(0)';last=c;});
+})();
+
+function selectFormat(f,el){
+  currentFmt=f;
+  document.querySelectorAll('.fmt-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  setTimeout(goToDraw,220);
+}
+
+function goToDraw(){
+  const fmt=FORMATS[currentFmt];
+  // Pick random cards
+  drawnCards=[...ALL_CARDS].sort(()=>Math.random()-.5).slice(0,fmt.count);
+  revealed=false;
+
+  // Build card backs
+  const row=document.getElementById('cardsRow');
+  row.innerHTML='';
+  drawnCards.forEach((card,i)=>{
+    const wrap=document.createElement('div');
+    wrap.className='card-wrap';
+    wrap.innerHTML=`
+      <div class="card-flip" id="flip-${i}">
+        <div class="card-face-back">${backStarSVG()}</div>
+        <div class="card-face-front">
+          <div class="cf-inner-border"></div>
+          <div class="cf-num">${card.suit?card.num:(card.num||'')}</div>
+          <div class="cf-art">${getCardSVG(card)}</div>
+          <div class="cf-name">${card.name}</div>
+        </div>
+      </div>`;
+    row.appendChild(wrap);
+  });
+
+  document.getElementById('revealBtn').disabled=false;
+  document.getElementById('revealBtn').textContent='Reveal Your Cards';
+
+  document.getElementById('pageIntro').style.display='none';
+  document.getElementById('pageResult').classList.remove('active');
+  const pd=document.getElementById('pageDraw');
+  pd.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function revealCards(){
+  if(revealed)return;
+  revealed=true;
+  document.getElementById('revealBtn').disabled=true;
+
+  // Flip cards one by one
+  drawnCards.forEach((_,i)=>{
+    setTimeout(()=>{
+      document.getElementById(`flip-${i}`).classList.add('flipped');
+    }, i*220);
+  });
+
+  // After all flipped, go to result page
+  const delay=drawnCards.length*220+900;
+  setTimeout(showResult, delay);
+}
+
+function showResult(){
+  const fmt=FORMATS[currentFmt];
+  const grid=document.getElementById('resultGrid');
+  grid.innerHTML='';
+  drawnCards.forEach((card,i)=>{
+    const kw=card.keywords&&card.keywords.length?card.keywords.join(' · '):(card.suit?card.suit.charAt(0).toUpperCase()+card.suit.slice(1):'Major Arcana');
+    const block=document.createElement('div');
+    block.className='result-block';
+    block.style.animationDelay=`${i*0.12}s`;
+    block.innerHTML=`
+      <p class="rb-pos">${fmt.labels[i]}</p>
+      <div class="rb-art"><div class="rib"></div>${getCardSVG(card)}</div>
+      <p class="rb-name">${card.name}</p>
+      <p class="rb-kw">${kw}</p>
+      <p class="rb-reading">${card.reading}</p>`;
+    grid.appendChild(block);
+  });
+
+  document.getElementById('pageDraw').classList.remove('active');
+  document.getElementById('pageDraw').style.display='';
+  const pr=document.getElementById('pageResult');
+  pr.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function startOver(){
+  document.getElementById('pageResult').classList.remove('active');
+  document.getElementById('pageIntro').style.display='';
+  // reset format selection
+  document.querySelectorAll('.fmt-card').forEach(c=>c.classList.remove('sel'));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
